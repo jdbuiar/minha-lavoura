@@ -101,6 +101,28 @@ dialog[open] .actions,dialog[open] .dialog-head{flex:none}
 #login-msg{min-height:22px;font-size:14px;color:#9b442f}
 .login-points{margin:14px 0 0;padding:0;list-style:none;font-size:14px;color:#3e5245}.login-points li{padding:3px 0}
 footer .pair{justify-content:flex-end}
+
+/* Leitura no sol: fundo liso, cartões sólidos, textos pequenos mais fortes. */
+body{background:#eef2e9}
+body::before{display:none}
+main.wrap{background:transparent}
+.panel,.tiles,.agenda,.atlas{background:#fff;border:1px solid #cfd9cc;border-radius:14px;box-shadow:0 1px 3px #1a3a2a1f;backdrop-filter:none;-webkit-backdrop-filter:none;color:#132e23}
+dialog{background:#fff;border:0;box-shadow:0 18px 50px #0b2a1c55;backdrop-filter:none;-webkit-backdrop-filter:none}
+.rail{background:#173b2c;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+.rail .identity,.rail nav button:not(.active),.rail #property,.rail .menu-steps button{text-shadow:none}
+.rail nav button.active,.rail nav button:hover{background:#ffffff1f;text-shadow:none}
+.hero{background:linear-gradient(110deg,#173b2c,#285b41);border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+.tiles .tile{border-right-color:#dfe6db}
+.tile small,.row small,.muted,.task small,.section-title small,.chartbody small,.barrow small,.budget{color:#2f4337;font-size:14px;text-shadow:none}
+.atlas .heading small,.atlas .heading>strong,.atlas .fieldline small,.atlas .last{color:#2f4337}
+.atlas .fieldline small,.atlas .last{font-size:14px}
+.atlas .last{border-top-color:#dfe6db}
+.atlas .parcel,.atlas .parcel:hover,.atlas .parcel.picked{background-color:var(--field);background-image:repeating-linear-gradient(142deg,transparent 0 8px,#ffffff1f 8px 9px,transparent 9px 14px)}
+.atlas .parcel.picked,.atlas .parcel:hover{border-color:#132e23}
+.atlas .parcel span,.atlas .parcel small{background:#132e23e6}
+.task:hover,.legend:hover{background:#f1f5ed}
+.period{background:#e5eadf;border:0}.track{background:#e3e9df}.legends .legend{border-color:#e6ebe3}
+@media(max-width:850px){.rail{border-radius:0}.rail #mobile-menu{background:#ffffff26;color:#fff}}
 </style></head><body>
 <div id="login"><div class="login-card"><div class="login-brand"><span>🌱</span>Minha Lavoura</div>
 <h1 id="login-title">Entre na sua conta</h1><p id="login-text">Informe seu e-mail. Vamos mandar um código para entrar.</p>

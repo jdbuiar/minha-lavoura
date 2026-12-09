@@ -826,6 +826,17 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 const SUPABASE_URL = 'https://uztqrkvxsfnyhwxruqwt.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_W6oq2LVY4wrac8tSG94QJA_oSHMVJ-_';
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+// Preços das sacas: lê a tabela cotacoes, que o Supabase atualiza sozinho às 8h, 12h e 19h.
+async function carregarCotacoes(){
+  try{
+    const { data } = await sb.from('cotacoes').select('id,cents,data');
+    if(!data?.length) return;
+    for(const r of data) board[r.id] = { date: r.data, cents: r.cents };
+    if(typeof tab !== 'undefined' && tab === 'Preços das sacas' && typeof render === 'function') render();
+  }catch(e){}
+}
+carregarCotacoes();
+
 
 const el = id => document.getElementById(id);
 let usuario = null, conta = null, timer = null, salvando = false, pendente = false, bloqueado = false;

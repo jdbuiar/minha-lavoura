@@ -153,6 +153,28 @@ dialog{background:#fff;border:0;box-shadow:0 18px 50px #0b2a1c55;backdrop-filter
  #price-estimate{padding:12px}
 }
 @media(max-width:370px){#price-list .row{grid-template-columns:1fr}}
+
+.farm-strip,.farm-actions,.farm-metrics{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.farm-strip{background:#e2edd6;border:1px solid #bdcdb4;padding:15px 20px;border-radius:12px;justify-content:space-between;margin:14px 0}
+.farm-strip small,.farm-result small,.farm-metrics small,.farm-metrics b{display:block;color:#304d3c;overflow-wrap:anywhere}
+.farm-actions{margin-top:14px}.farm-actions button,.farm-strip button{min-height:44px}
+.farm-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch;gap:12px;margin:16px 0}
+.farm-metrics>div,.farm-metrics>.tile{background:#f1f6ec;border:0;padding:12px 14px;border-radius:10px;overflow-wrap:anywhere}
+.farm-metrics>.tile b{font-size:clamp(17px,1.55vw,24px)}
+.farm-result{border-top:1px solid #d8e4d3;padding-top:18px;margin:16px 0}
+.farm-result h3{font-size:22px;overflow-wrap:anywhere}
+.farm-note{padding:10px 12px;background:#fff4d7;color:#694313;border-radius:8px}
+#price-filter{margin-bottom:16px;max-width:470px}
+#price-product{max-width:100%;text-overflow:ellipsis}
+#login{overflow:auto;align-items:safe center}
+#open-market{width:100%;margin-top:10px}
+#public-market{width:min(1120px,100%);margin:auto}
+#public-market .panel{margin:10px auto}
+#public-market .heading{flex-wrap:wrap}
+#public-market[hidden],.login-card[hidden]{display:none}
+@media(max-width:1060px){.farm-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.farm-actions button{flex:1 1 130px}.farm-strip{padding:12px}.farm-metrics{gap:8px}.farm-metrics>div,.farm-metrics>.tile{padding:10px}.farm-strip button{width:100%}}
+@media(max-width:360px){.farm-metrics{grid-template-columns:1fr}}
 </style></head><body>
 <div id="login"><div class="login-card"><div class="login-brand"><span>🌱</span>Minha Lavoura</div>
 <h1 id="login-title">Entre na sua conta</h1><p id="login-text">Informe seu e-mail. Vamos mandar um código para entrar.</p>
@@ -160,63 +182,128 @@ dialog{background:#fff;border:0;box-shadow:0 18px 50px #0b2a1c55;backdrop-filter
 <div id="code-box" hidden><label for="login-code">Código recebido por e-mail</label><input id="login-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*"></div>
 <button class="primary" id="login-btn">Receber código</button></form>
 <button class="linkish" id="login-back" hidden>Usar outro e-mail</button><p id="login-msg" role="status"></p>
-<ul class="login-points"><li>✓ 7 dias grátis, sem cartão</li><li>✓ Seus dados guardados na nuvem, no celular e no computador</li><li>✓ Depois, R$ 19 por mês. Cancele quando quiser</li></ul></div></div>
+<button id="open-market" type="button">Ver cotações do Brasil</button><ul class="login-points"><li>✓ 7 dias grátis, sem cartão</li><li>✓ Seus dados guardados na nuvem, no celular e no computador</li><li>✓ Depois, R$ 19 por mês. Cancele quando quiser</li></ul></div><section id="public-market" hidden><button type="button" id="close-market">Voltar ao login</button><div id="public-list"></div></section></div>
 <div id="toast" role="status" hidden></div>
 <aside class="rail"><div class="identity"><span class="soy-mark" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M8 36c4-8 8-16 18-17 5-1 9-5 12-10 1 12-4 24-15 28-6 2-11 1-15-1Z" fill="#23553b"/><path d="M34 16c1-6 3-9 7-11" stroke="#23553b" stroke-width="3" stroke-linecap="round"/><g fill="#dbefac"><circle cx="15" cy="32" r="3.1"/><circle cx="22.6" cy="27.5" r="3.2"/><circle cx="29.3" cy="21.8" r="3"/></g></svg></span><strong>Minha <br>Lavoura</strong></div><button type="button" id="mobile-menu" aria-label="Abrir menu" aria-controls="sections property" aria-expanded="false"><i></i><i></i><i></i></button><nav id="sections" aria-label="Seções"></nav><div class="menu-steps" role="group" aria-label="Percorrer menu"><button id="menu-up" aria-controls="sections" aria-label="Seção anterior" title="Seção anterior">▲</button><button id="menu-down" aria-controls="sections" aria-label="Próxima seção" title="Próxima seção">▼</button></div><button id="property"></button></aside>
 <main class="wrap"><section class="hero"><div class="furrows" aria-hidden="true"></div><div class="herotext"><small id="today"></small><h1>Painel da propriedade</h1><p id="summary"></p></div></section>
 <div id="plan" hidden></div><section id="screen" aria-live="polite"></section><footer><span id="sync-status">Minha Lavoura</span><span class="pair"><button id="export">Exportar registros</button><button id="import">Importar registros</button><input type="file" id="import-file" accept="application/json,.json" hidden><button id="logout">Sair</button></span></footer></main>
 <dialog><form id="form"><div class="dialog-head"><h2 id="title"></h2><button type="button" id="cancel-top" aria-label="Fechar sem salvar">Fechar</button></div><div id="inputs"></div><div class="actions"><button type="button" id="cancel">Cancelar</button><button class="primary">Salvar</button></div></form></dialog>
 <script>const catalogPrices=[
- ['soja','Soja','Paranaguá (PR)','soja'],
- ['milho','Milho','Campinas (SP)','milho'],
- ['arabica','Café arábica','Indicador CEPEA/ESALQ','cafe'],
- ['robusta','Café robusta','Indicador CEPEA/ESALQ','cafe'],
- ['arroz','Arroz em casca','Rio Grande do Sul','arroz','saca de 50 kg','CEPEA/Senar-RS'],
- ['feijao','Feijão carioca','Itapeva (SP) · peneira 12 e/ou nota 9 ou superior','feijao','saca de 60 kg','CEPEA/CNA'],
- ['batata','Batata comum lavada','Atacado · IEA/SP','legumes','saca de 50 kg','IEA'],
- ['tomate','Tomate longa vida Carmem extra','Ceasa Campinas (SP)','legumes','kg','Ceasa Campinas'],
- ['cebola','Cebola nacional','Atacado · IEA/SP','legumes','saca de 20 kg','IEA'],
- ['cenoura','Cenoura extra','Ceasa Campinas (SP)','legumes','kg','Ceasa Campinas']
+ ["soja","Soja","Paranaguá (PR)","soja","saca de 60 kg","CEPEA"],
+ ["milho","Milho","Campinas (SP)","milho","saca de 60 kg","CEPEA"],
+ ["arabica","Café arábica","Indicador CEPEA/ESALQ","cafe","saca de 60 kg","CEPEA"],
+ ["robusta","Café robusta","Indicador CEPEA/ESALQ","cafe","saca de 60 kg","CEPEA"],
+ ["arroz","Arroz em casca","Rio Grande do Sul","arroz","saca de 50 kg","CEPEA/Senar-RS"],
+ ["feijao","Feijão carioca","Itapeva (SP) · peneira 12 ou nota 9 ou superior","feijao","saca de 60 kg","CEPEA/CNA"],
+ ["preto","Feijão preto tipo 1","Curitiba (PR)","feijao","saca de 60 kg","CEPEA/CNA"],
+ ["soja_pr","Soja","Paraná · indicador estadual","soja","saca de 60 kg","CEPEA"],
+ ["soja_mt","Soja","Rondonópolis (MT)","soja","saca de 60 kg","Mercado físico"],
+ ["milho_mt","Milho","Rondonópolis (MT)","milho","saca de 60 kg","Mercado físico"],
+ ["soja_go","Soja","Rio Verde (GO)","soja","saca de 60 kg","Mercado físico"],
+ ["soja_ba","Soja","Oeste da Bahia (BA)","soja","saca de 60 kg","Mercado físico"],
+ ["milho_ba","Milho","Oeste da Bahia (BA)","milho","saca de 60 kg","Mercado físico"],
+ ["soja_rs","Soja","Não-Me-Toque (RS)","soja","saca de 60 kg","Mercado físico"],
+ ["milho_rs","Milho","Não-Me-Toque (RS)","milho","saca de 60 kg","Mercado físico"],
+ ["soja_sc","Soja","Rio do Sul (SC)","soja","saca de 60 kg","Mercado físico"],
+ ["milho_mg","Milho","Machado (MG)","milho","saca de 60 kg","Mercado físico"],
+ ["trigo_pr","Trigo","Paraná · equivalente a 60 kg a partir de R$/t","trigo","saca de 60 kg","CEPEA/ESALQ"],
+ ["trigo_rs","Trigo","Rio Grande do Sul · equivalente a 60 kg a partir de R$/t","trigo","saca de 60 kg","CEPEA/ESALQ"],
+ ["batata","Batata comum lavada","Atacado · IEA/SP","legumes","saca de 50 kg","IEA"],
+ ["tomate","Tomate longa vida Carmem extra","Ceasa Campinas (SP)","legumes","kg","Ceasa Campinas"],
+ ["cebola","Cebola nacional","Atacado · IEA/SP","legumes","saca de 20 kg","IEA"],
+ ["cenoura","Cenoura extra","Ceasa Campinas (SP)","legumes","kg","Ceasa Campinas"]
 ];
 const referencePrices={
   "soja": {
-    "date": "2026-12-08",
-    "cents": 16691
+    "date": "2026-12-22",
+    "cents": 16305
   },
   "milho": {
-    "date": "2026-12-08",
-    "cents": 6636
+    "date": "2026-12-22",
+    "cents": 6587
   },
   "arabica": {
-    "date": "2026-12-08",
-    "cents": 164164
+    "date": "2026-12-22",
+    "cents": 169904
   },
   "robusta": {
-    "date": "2026-12-08",
-    "cents": 84621
+    "date": "2026-12-22",
+    "cents": 82545
   },
   "arroz": {
-    "date": "2026-12-08",
-    "cents": 8102
+    "date": "2026-12-22",
+    "cents": 8063
   },
   "feijao": {
-    "date": "2026-12-08",
-    "cents": 38077
+    "date": "2026-12-22",
+    "cents": 36964
+  },
+  "preto": {
+    "date": "2026-12-22",
+    "cents": 31931
+  },
+  "soja_pr": {
+    "date": "2026-12-22",
+    "cents": 15635
+  },
+  "soja_mt": {
+    "date": "2026-12-22",
+    "cents": 13580
+  },
+  "milho_mt": {
+    "date": "2026-12-22",
+    "cents": 5570
+  },
+  "soja_go": {
+    "date": "2026-12-22",
+    "cents": 13900
+  },
+  "soja_ba": {
+    "date": "2026-12-22",
+    "cents": 15067
+  },
+  "milho_ba": {
+    "date": "2026-12-22",
+    "cents": 5983
+  },
+  "soja_rs": {
+    "date": "2026-12-22",
+    "cents": 14500
+  },
+  "milho_rs": {
+    "date": "2026-12-22",
+    "cents": 6000
+  },
+  "soja_sc": {
+    "date": "2026-12-22",
+    "cents": 14300
+  },
+  "milho_mg": {
+    "date": "2026-12-22",
+    "cents": 6000
+  },
+  "trigo_pr": {
+    "date": "2026-12-22",
+    "cents": 9589
+  },
+  "trigo_rs": {
+    "date": "2026-12-22",
+    "cents": 8593
   },
   "batata": {
-    "date": "2026-12-08",
-    "cents": 13211
+    "date": "2026-12-18",
+    "cents": 12534
   },
   "tomate": {
-    "date": "2026-12-08",
-    "cents": 1150
+    "date": "2026-12-22",
+    "cents": 1200
   },
   "cebola": {
-    "date": "2026-12-08",
-    "cents": 16080
+    "date": "2026-12-18",
+    "cents": 14677
   },
   "cenoura": {
-    "date": "2026-12-08",
+    "date": "2026-12-22",
     "cents": 400
   }
 };
@@ -224,7 +311,7 @@ const priceCacheKey='minha-lavoura:cotacoes:v1';
 const board={...referencePrices};
 const priceZone='America/Sao_Paulo';
 const priceDay=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:priceZone}).format(new Date());
-const priceState={loading:false,checked:null,received:new Set(),error:false};
+const priceState={bulletin:null,loading:false,checked:null,received:new Set(),error:false};
 
 // Datas de mercado são independentes do horário em que o aparelho consultou a tabela.
 function mergePrices(rows){
@@ -233,7 +320,7 @@ function mergePrices(rows){
  for(const item of rows){
   if(!item||typeof item.id!=='string'||!Object.hasOwn(referencePrices,item.id))continue;
   const {id,cents,data}=item;
-  if(!Number.isSafeInteger(cents)||cents<=0||typeof data!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(data))continue;
+  if(!Number.isSafeInteger(cents)||cents<=0||cents>10000000||typeof data!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(data))continue;
   const stamp=Date.parse(data+'T00:00:00Z');
   if(!Number.isFinite(stamp)||new Date(stamp).toISOString().slice(0,10)!==data)continue;
   if(data>today||data<board[id].date)continue;
@@ -256,7 +343,8 @@ function priceLabel(id,today){
 }
 function priceRows(){
  const today=priceDay();
- return catalogPrices.map(([id,name,market,slug,unit='saca de 60 kg',source='CEPEA'])=>{
+ const filter=$('#price-filter')?.value||'';
+ return catalogPrices.filter(([,name])=>!filter||name===filter).map(([id,name,market,slug,unit,source])=>{
   const q=board[id],current=q.date===today&&priceState.received.has(id);
   return '<div class="row"><div><strong>'+name+'</strong><small>'+market+' · '+unit+'</small></div>'+
    '<b class="price-value">'+money(q.cents)+'</b><div class="right"><small class="price-date'+(current?'':' price-old')+'">'+priceLabel(id,today)+'</small>'+
@@ -272,10 +360,11 @@ function priceStatus(){
  if(!checked)return 'Aguardando a consulta de preços.';
  const total=catalogPrices.length,today=priceDay();
  const count=[...received].filter(id=>board[id].date===today).length;
- const when='Consulta em '+stamp+' (Brasília). ';
- if(received.size<total)return when+'Recebemos preços para '+received.size+' de '+total+' produtos. Os demais mantêm a última referência.';
+ const when=(priceState.bulletin?'Boletim de ':'Consulta em ')+stamp+' (Brasília). ';
+ if(priceState.bulletin && Date.now()-checked.getTime()>36*3600000)return when+'O boletim tem mais de 36 horas. Confirme os valores na fonte.';
+ if(received.size<total)return when+'Recebemos preços para '+received.size+' de '+total+' referências. As demais mantêm a última referência.';
  if(!count)return when+'Ainda não há cotações de hoje. Confira a data de cada preço.';
- return when+count+' de '+total+' produtos com cotação de hoje.';
+ return when+count+' de '+total+' referências com cotação de hoje.';
 }
 function updateEstimate(){
  const product=$('#price-product'),input=$('#price-quantity');
@@ -292,7 +381,8 @@ function updateEstimate(){
   'Valor sem descontos ou frete. A simulação não registra vendas.';
 }
 function pricePanel(){
- const options=catalogPrices.map(([id,name])=>'<option value="'+id+'">'+name+'</option>').join('');
+ const options=catalogPrices.map(([id,name,market])=>'<option value="'+id+'">'+name+' · '+market.split(' · ')[0]+'</option>').join('');
+ const filter='<label for="price-filter">Filtrar a lista por produto</label><select id="price-filter"><option value="">Todos os produtos</option>'+[...new Set(catalogPrices.map(r=>r[1]))].map(name=>'<option>'+name+'</option>').join('')+'</select>';
  const estimate='<section id="price-estimate"><h3>Simular venda</h3><div class="estimate-grid">'+
   '<label>Produto<select id="price-product">'+options+'</select></label>'+
   '<label><span id="price-unit">Quantidade</span><input id="price-quantity" type="number" inputmode="decimal" value="1" min="0.01" step="0.01" required></label>'+
@@ -300,8 +390,8 @@ function pricePanel(){
   '</div><small id="price-basis"></small></section>';
  return panel('Preços das sacas e hortaliças','<button id="price-refresh" class="primary" type="button">Atualizar preços</button>',
   '<p id="price-status" role="status"></p>'+estimate+
-  empty('Valores por unidade na praça indicada. Antes de vender, confirme o preço na fonte.')+
-  '<div id="price-list"></div>');
+  empty('Referências de praças brasileiras. Os valores variam por região, qualidade e peso. Em dias sem negociação, vale a última data publicada.')+
+  filter+'<div id="price-list"></div>');
 }
 function paintPrices(){
  const refresh=$('#price-refresh');
@@ -311,11 +401,12 @@ function paintPrices(){
  $('#price-status').textContent=priceStatus();
  const today=priceDay();
  const hasToday=[...priceState.received].some(id=>board[id].date===today);
- $('#price-status').classList.toggle('warning',!priceState.loading&&(!hasToday||priceState.received.size<catalogPrices.length));
+ $('#price-status').classList.toggle('warning',!priceState.loading&&(!hasToday||priceState.received.size<catalogPrices.length||Date.now()-priceState.checked?.getTime()>36*3600000));
  $('#price-list').innerHTML=priceRows();
  updateEstimate();
 }
 function bindPrices(){
+ $('#price-filter').onchange=()=>{$('#price-list').innerHTML=priceRows()};
  $('#price-product').onchange=updateEstimate;
  $('#price-quantity').oninput=updateEstimate;
  $('#price-refresh').onclick=()=>loadPrices();
@@ -332,18 +423,18 @@ const br=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:2});
 const money=n=>(n/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const cents=v=>Math.round(Number(v)*100);
 const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-const blank=(name='Minha propriedade',opening=0)=>({name,opening,demo:false,fields:[],notes:[],entries:[],deals:[],supplies:[]});
+const blank=(name='Minha propriedade',opening=0)=>({name,opening,demo:false,fields:[],notes:[],entries:[],deals:[],supplies:[],tasks:[],rain:[],harvests:[],uses:[]});
 const entry=(name,amount,date,kind,extra={})=>({id:id(),name,amount,date,kind,paid:false,...extra});
 function example(){
  const m=blank('Fazenda Horizonte',1800000);m.demo=true;
  m.fields=[{id:'a',name:'Baixada',crop:'Milho',area:24,season:'2026/27',yield:2000},{id:'b',name:'Alto da Serra',crop:'Feijão',area:12,season:'2026/27',yield:450}];
  m.notes=[{id:id(),field:'a',date:day(-1),type:'Vistoria',note:'Emergência uniforme na área próxima à porteira.'}];
  m.entries=[entry('Parcela do trator',-1200000,day(7),'Financiamento'),entry('Adubo · Cooperativa',-1100000,day(12),'Dívida'),entry('Cooperativa Horizonte',2400000,day(25),'Venda')];
- m.deals=[{id:id(),field:'a',qty:300,name:'Cooperativa Horizonte',type:'Venda',date:day(20)}];return m
+ m.deals=[{id:id(),field:'a',qty:300,name:'Cooperativa Horizonte',type:'Venda',date:day(20)}];m.entries[2].deal=m.deals[0].id;return m
 }
 let key='minha-lavoura-v1';let model=example(),tab='Hoje';
 function save(){try{localStorage.setItem(key,JSON.stringify(model))}catch{}if(window.nuvem)nuvem.agendar()}
-const tabs=['Hoje','Talhões','Caderno de campo','Agronegócio','Despesas','Compras','Produção e vendas','Preços das sacas'];
+const tabs=['Hoje','Talhões','Caderno de campo','Agronegócio','Despesas','Compras','Produção e vendas','Preços das sacas','Gestão da safra'];
 const field=k=>model.fields.find(f=>f.id===k);
 const sum=(a,fn)=>a.reduce((n,x)=>n+fn(x),0);
 const busy=k=>sum(model.deals.filter(d=>d.field===k),d=>d.qty);
@@ -688,9 +779,10 @@ function cropReference(crop){
  const name=pamIndex.get(cropKey(crop));
  if(!name)return null;
  const [rate,year]=pamRates[name];
+ const rice=name.startsWith('Arroz');
  const bags=/^(Soja|Milho \(em grão|Feijão|Trigo|Café)/.test(name);
- const unit=bags?'sacas':name==='Abacaxi'||name==='Coco-da-baía'?'frutos':'kg';
- return {rate:bags?rate/60:rate,unit,year};
+ const unit=bags||rice?'sacas':name==='Abacaxi'||name==='Coco-da-baía'?'frutos':'kg';
+ return {rate:rice?rate/50:bags?rate/60:rate,unit,year};
 }
 const outputUnit=f=>f.yieldUnit||'sacas';
 function applyReference(f){
@@ -698,14 +790,14 @@ function applyReference(f){
  if(!ref||f.yield!=null)return;
  Object.assign(f,{yield:sacksFor(f.area,ref.rate),yieldRate:ref.rate,yieldUnit:ref.unit,pamYear:ref.year});
 }
-const sourceText=f=>f.pamYear?' · média nacional IBGE '+f.pamYear+(f.yieldUnit==='sacas'?' · 60 kg/saca':''):'';
+const sourceText=f=>f.pamYear?' · média nacional IBGE '+f.pamYear+(f.yieldUnit==='sacas'?(/arroz/i.test(f.crop)?' · 50 kg/saca':' · 60 kg/saca'):''):'';
 const estimateLabel=f=>f.yield==null?'Sem referência automática':br(f.yield)+' '+outputUnit(f)+sourceText(f);
 const estimateButton=f=>button(f.yield==null?'Calcular estimativa':'Editar estimativa','estimate:'+f.id,'tiny');
 function render(){
  $('#property').textContent=model.demo?'Usar minha propriedade':model.name;
  $('#today').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
- $('#summary').textContent=model.name+(model.demo?' · Demonstração':'')+' · '+br(sum(model.fields,f=>f.area))+' hectares';
- $('nav').innerHTML=tabs.map((t,i)=>'<button data-act="tab:'+t+'" '+(t===tab?'class="active" aria-current="page"':'')+'><i aria-hidden="true">'+['◈','▧','▤','◒','▥','▦','◇','＄'][i]+'</i>'+({'Hoje':'Visão geral','Talhões':'Áreas de plantio'}[t]||t)+'</button>').join('');
+ $('#summary').textContent=model.name+(model.demo?' · Demonstração':'')+' · '+br(sum(model.fields,f=>f.area))+' hectares cadastrados';
+ $('nav').innerHTML=tabs.map((t,i)=>'<button data-act="tab:'+t+'" '+(t===tab?'class="active" aria-current="page"':'')+'><i aria-hidden="true">'+['◈','▧','▤','◒','▥','▦','◇','＄','◷'][i]+'</i>'+({'Hoje':'Visão geral','Talhões':'Áreas de plantio'}[t]||t)+'</button>').join('');
  const pending=model.entries.filter(e=>!e.paid).sort((a,b)=>a.date.localeCompare(b.date));
  const due=-sum(pending.filter(x=>x.amount<0),x=>x.amount),incoming=sum(pending.filter(x=>x.amount>0),x=>x.amount);
  const tiles='<div class="tiles">'+tile('Saldo em caixa',money(cash()),'Disponível agora')+tile('Contas a pagar',money(due),'Parcelas em aberto')+tile('A receber',money(incoming),'Recebimentos previstos')+tile('Área cultivada',br(sum(model.fields,f=>f.area))+' ha',model.fields.length+' talhões')+'</div>';
@@ -721,10 +813,11 @@ function render(){
  if(tab==='Talhões')html=panel('Meus talhões',button('Adicionar talhão','field','primary'),model.fields.map(f=>row(f.name,f.crop+' · Safra '+f.season,br(f.area)+' ha','<small>'+estimateLabel(f)+'</small>'+estimateButton(f)+button('Editar área','resize:'+f.id,'tiny'))).join('')||empty('Cadastre o primeiro talhão com cultura, área e safra.'));
  if(tab==='Caderno de campo')html=panel('Atividades de campo',button('Registrar atividade','note','primary'),notesList(Infinity));
  if(tab==='Produção e vendas')html=panel('Produção por talhão',button('Registrar compromisso','deal','primary'),model.fields.map(f=>row(f.name,f.crop+' · '+estimateLabel(f),f.yield==null?'A definir':br(f.yield-busy(f.id))+' '+outputUnit(f)+' livres','<small>'+br(busy(f.id))+' comprometidas</small>'+estimateButton(f))).join('')||empty('Cadastre um talhão para começar.'))+panel('Contratos e entregas','',model.deals.map(d=>row(d.name,d.type+' · '+field(d.field).name+' · '+dateLabel(d.date),br(d.qty)+' '+outputUnit(field(d.field)),d.delivered?'<small>Entregue</small>':'<small>'+button('Confirmar entrega','deliver:'+d.id,'tiny')+'</small>')).join('')||empty('Nenhum compromisso registrado.'));
- if(tab==='Hoje')html=tiles+operationsHub(pending)+dashboard()+html.slice(tiles.length);
+ if(tab==='Hoje')html=tiles+farmSummary()+operationsHub(pending)+dashboard()+html.slice(tiles.length);
  if(tab==='Talhões')html=landPanel()+fieldOverview()+html;
  if(tab==='Produção e vendas')html+=panel('Referências de produtividade','',empty('Estimativas por hectare colhido, considerando a área inteira em produção. Clima, variedade e manejo alteram o resultado. Para frutíferas, a referência vale para áreas em produção.')+'<p><a href="https://sidra.ibge.gov.br/tabela/5457" target="_blank" rel="noopener">IBGE · Produção Agrícola Municipal</a></p><p><a href="https://www.embrapa.br/publicacoes-e-bibliotecas/colecao-500-perguntas-500-respostas" target="_blank" rel="noopener">Livros da Embrapa por cultura</a></p>');
  if(tab==='Preços das sacas')html='<div id="price-content">'+pricePanel()+'</div>';
+ if(tab==='Gestão da safra')html=farmScreen();
  if(tab==='Despesas')html=expenseScreen();
  if(tab==='Compras')html=shoppingScreen();
  $('#screen').innerHTML=(tab==='Hoje'?'':'<div class="section-exit">'+button('Voltar ao painel','home')+'</div>')+html;
@@ -760,7 +853,139 @@ function landInput(total,optional=false){
  return '<label for="landArea">Tamanho total do terreno em hectares'+(optional?' (opcional)':'')+'</label><input type="number" min="0.01" step="0.01" name="landArea" id="landArea" value="'+(total??'')+'" '+(optional?'':'required')+'><small>1 hectare = 10.000 m²</small>';
 }
 function account(){modal(model.demo?'Começar minha propriedade':'Dados da propriedade',input('Nome da propriedade','name','text','maxlength="80" value="'+esc(model.demo?'':model.name)+'"')+landInput(model.demo?null:model.landArea,true)+input('Saldo inicial em reais','opening','number','step="0.01" value="'+(model.demo?0:model.opening/100)+'"')+(model.demo?empty('Você começará com registros em branco.'):empty('O saldo inicial é somado às movimentações liquidadas.')),v=>{const total=v.landArea?Number(v.landArea):null;checkLand(total,model.demo?[]:model.fields);if(model.demo)model=blank(v.name,cents(v.opening));Object.assign(model,{name:v.name,opening:cents(v.opening),landArea:total})})}
+// Gestão por talhão. Quantidades permanecem na unidade da produção cadastrada.
+let scopePlot='';
+const forPlot=(list,k)=>list.filter(r=>r.field===k);
+const roundQty=n=>Math.round(n*100)/100;
+const pendingTasks=()=>model.tasks.filter(t=>!t.done).sort((a,b)=>a.date.localeCompare(b.date));
+function fieldResult(f){
+ const deals=forPlot(model.deals,f.id),sales=new Set(deals.filter(d=>d.type==='Venda').map(d=>d.id));
+ const sold=model.entries.filter(e=>e.deal && sales.has(e.deal));
+ const received=sum(sold.filter(e=>e.paid),e=>e.amount);
+ const revenue=sum(sold,e=>e.amount);
+ const cost=sum(forPlot(model.entries,f.id).filter(e=>expenseCategory(e)),e=>-e.amount);
+ const picked=roundQty(sum(forPlot(model.harvests,f.id),h=>h.qty));
+ const committed=roundQty(sum(deals,d=>d.qty)),delivered=roundQty(sum(deals.filter(d=>d.delivered),d=>d.qty));
+ return {picked,committed,delivered,stock:roundQty(picked-delivered),available:roundQty(picked-committed),
+  perHa:roundQty(picked/f.area),cost,costHa:Math.round(cost/f.area),revenue,received,balance:revenue-cost};
+}
+function scopeFields(){
+ return scopePlot&&field(scopePlot)?[field(scopePlot)]:model.fields;
+}
+function farmSummary(){
+ const next=pendingTasks()[0];
+ const summary=next?esc(next.name)+' · '+esc(field(next.field)?.name)+' · '+dateLabel(next.date):'Planeje atividades, registre a chuva e acompanhe a colheita.';
+ return '<div class="farm-strip"><div><strong>'+(next?(next.date<day()?'Atividade atrasada':'Próxima atividade'):'Gestão da safra')+'</strong><small>'+summary+'</small></div>'+button('Abrir safra','tab:Gestão da safra','primary')+'</div>';
+}
+function farmScreen(){
+ if(!model.fields.length)return panel('Gestão da safra',button('Cadastrar talhão','field','primary'),empty('Informe a cultura, a área e a safra para começar.'));
+ const selected=scopeFields(),ids=new Set(selected.map(f=>f.id));
+ const filter=rows=>rows.filter(r=>ids.has(r.field));
+ const sorted=rows=>filter(rows).sort((a,b)=>b.date.localeCompare(a.date));
+ const tasks=filter(pendingTasks()).concat(sorted(model.tasks.filter(t=>t.done)));
+ const titleFor=k=>field(k).name+' · '+field(k).season;
+ const options=model.fields.map(f=>'<option value="'+esc(f.id)+'" '+(scopePlot===f.id?'selected':'')+'>'+esc(titleFor(f.id)+' · '+f.crop)+'</option>').join('');
+ const filters='<label for="farm-scope">Talhão e safra</label><select id="farm-scope"><option value="">Todos os talhões</option>'+options+'</select>';
+ const controls='<div class="farm-actions">'+button('Planejar atividade','farm:task','primary')+button('Registrar chuva','farm:rain')+button('Registrar colheita','farm:harvest')+button('Usar insumo','farm:use')+button('Lançar despesa','expense')+'</div>';
+ const results=selected.map(f=>fieldResult(f)),totals=k=>sum(results,r=>r[k]);
+ const stats='<div class="farm-metrics">'+tile('Tarefas atrasadas',tasks.filter(t=>!t.done&&t.date<day()).length,'Na seleção')+tile('Custo lançado',money(totals('cost')),'Despesas atribuídas')+tile('Vendas contratadas',money(totals('revenue')),money(totals('received'))+' recebidos')+tile('Resultado parcial',money(totals('balance')),'Vendas menos despesas')+'</div>';
+ const reports=selected.map((f,i)=>{
+  const r=results[i],u=esc(outputUnit(f)),rain=forPlot(model.rain,f.id).filter(x=>x.date>=day(-29)&&x.date<=day());
+  const qty=n=>br(n)+' '+u;
+  const metric=(label,value)=>'<div><small>'+label+'</small><b>'+value+'</b></div>';
+  return '<article class="farm-result"><h3>'+esc(f.name)+' · '+esc(f.crop)+'</h3><small>Safra '+esc(f.season)+' · '+br(f.area)+' ha</small><div class="farm-metrics">'+
+    metric('Colhido / previsto',qty(r.picked)+' / '+(f.yield==null?'—':qty(f.yield)))+
+    metric('Produtividade real',qty(r.perHa)+'/ha')+metric('Chuva em 30 dias',rain.length?br(sum(rain,x=>x.mm))+' mm':'Sem medição')+
+    metric('Estoque físico',r.stock<0?'Conferir entregas':qty(r.stock))+
+    metric('Comprometido',qty(r.committed))+metric('Já entregue',qty(r.delivered))+
+    metric('Colhido sem compromisso',qty(Math.max(0,r.available)))+metric('Custo por hectare',money(r.costHa))+
+    metric('Despesas',money(r.cost))+metric('Vendas',money(r.revenue))+metric('A receber',money(r.revenue-r.received))+metric('Resultado parcial',money(r.balance))+
+    '</div>'+(r.available<0?'<p class="farm-note">Falta registrar '+qty(-r.available)+' de colheita para cobrir os compromissos.</p>':'')+'</article>';
+ }).join('');
+ const events=tasks.map(t=>row(t.name,titleFor(t.field)+' · '+(t.owner||'Sem responsável'),'<b>'+dateLabel(t.date)+'</b><small>'+(t.done?'Concluída':t.date<day()?'Em atraso':t.date===day()?'Hoje':'Programada')+'</small>',
+   button(t.done?'Reabrir':'Concluir','farm:done:'+t.id,'tiny')+' '+button('Editar','farm:task:'+t.id,'tiny'))).join('');
+ const logs=['rain','harvest','use'].flatMap(type=>model[type==='harvest'?'harvests':type==='use'?'uses':'rain'].map(r=>({...r,type})));
+ const history=sorted(logs).map(r=>{
+   const label=r.type==='rain'?'Chuva':r.type==='harvest'?'Colheita':'Consumo de '+r.name;
+   const value=r.type==='rain'?br(r.mm)+' mm':br(r.qty)+' '+esc(r.unit);
+   return row(label,titleFor(r.field)+' · '+dateLabel(r.date),'<b>'+value+'</b>',r.type==='use'?'':button('Corrigir','farm:'+r.type+':'+r.id,'tiny'));
+ }).join('');
+ return panel('Gestão da safra',button('Exportar CSV','farm:csv'),filters+controls+stats)+
+  panel('Agenda de campo','',events||empty('Nenhuma tarefa agendada para esta seleção.'))+
+  panel('Desempenho por talhão','',empty('O resultado considera as vendas contratadas e as despesas vinculadas ao talhão, inclusive as que ainda estão em aberto. Consumo de estoque não gera nova despesa.')+reports)+
+  panel('Chuva, colheita e insumos','',history||empty('Registre as medições e as quantidades utilizadas ao longo da safra.'));
+}
+function farmCsv(){
+ const columns=['Talhão','Safra','Cultura','Área (ha)','Unidade','Previsto','Colhido','Colhido/ha','Comprometido','Entregue','Estoque','Despesa (R$)','Custo/ha (R$)','Venda contratada (R$)','Recebido (R$)','Resultado parcial (R$)','Chuva 30 dias (mm)'];
+ const rows=scopeFields().map(f=>{
+  const r=fieldResult(f),rain=forPlot(model.rain,f.id).filter(x=>x.date>=day(-29)&&x.date<=day());
+  return [f.name,f.season,f.crop,f.area,outputUnit(f),f.yield??'',r.picked,r.perHa,r.committed,r.delivered,r.stock,r.cost/100,r.costHa/100,r.revenue/100,r.received/100,r.balance/100,rain.length?roundQty(sum(rain,x=>x.mm)):''];
+ });
+ const cell=v=>{
+  let t=typeof v==='number'?String(v).replace('.',','):String(v);
+  if(typeof v!=='number'&&/^[\s]*[=+@-]/.test(t))t="'"+t;
+  return '"'+t.replace(/"/g,'""')+'"';
+ };
+ return '\ufeff'+[columns,...rows].map(r=>r.map(cell).join(';')).join('\r\n');
+}
+function allocateExpense(){
+ return select('Talhão da despesa','field',[['','Geral da propriedade'],...model.fields.map(f=>[f.id,f.name+' · '+f.season])]).replace(' required','');
+}
+function farmAction(a){
+ if(!a.startsWith('farm:'))return false;
+ const [,type,k]=a.split(':');
+ if(type==='csv'){
+   const href=URL.createObjectURL(new Blob([farmCsv()],{type:'text/csv;charset=utf-8'}));
+   const link=document.createElement('a');link.href=href;link.download='safra-'+day()+'.csv';link.click();setTimeout(()=>URL.revokeObjectURL(href),2000);return true;
+ }
+ if(type==='done'){
+   const task=model.tasks.find(r=>r.id===k);
+   modal(task.done?'Reabrir atividade':'Concluir atividade','<p>'+esc(task.name)+' · '+esc(field(task.field).name)+'</p>',()=>{
+    task.done=!task.done;task.finished=task.done?day():null;
+    model.notes=model.notes.filter(n=>n.task!==task.id);
+    if(task.done)model.notes.unshift({id:id(),task:task.id,field:task.field,date:day(),type:'Atividade concluída',note:task.name});
+   });return true;
+ }
+ if(type==='use'&&!model.supplies.length){toast('Cadastre o insumo antes de registrar o consumo.');action('supply');return true}
+ const list={task:model.tasks,rain:model.rain,harvest:model.harvests,use:model.uses}[type];
+ const current=k?list.find(r=>r.id===k):null;
+ const initial=field(current?.field)||field(scopePlot)||model.fields[0];
+ const title={task:'Planejar atividade',rain:'Chuva no talhão',harvest:'Colheita realizada',use:'Consumo de insumo'}[type];
+ let fields=plots()+dt(type==='task'?'Data prevista':'Data do registro','date');
+ if(type==='task')fields+=input('Atividade','name','text','maxlength="120"')+'<label for="owner">Responsável (opcional)</label><input id="owner" name="owner" maxlength="80">';
+ if(type==='rain')fields+=num('Chuva do dia em milímetros','mm',0)+empty('Informe o total do dia. Use zero para indicar que não choveu.');
+ if(type==='harvest')fields+=num('Quantidade colhida em '+outputUnit(initial),'qty')+empty('Registre somente a quantidade desta colheita. A previsão permanece separada.');
+ if(type==='use')fields+=select('Insumo disponível','supply',model.supplies.map(s=>[s.id,s.name+' · '+br(s.stock)+' '+s.unit]))+num('Quantidade consumida','qty')+empty('O consumo reduz o estoque e não altera o caixa.');
+ modal((current?'Corrigir · ':'')+title,fields,v=>{
+   if(!field(v.field))throw Error('Selecione um talhão.');
+   if(type!=='task'&&v.date>day())throw Error('Use uma data até hoje para registros realizados.');
+   const rec={...v,id:current?.id||id()};
+   if(type==='rain'){
+    if(list.some(r=>r.id!==rec.id&&r.field===v.field&&r.date===v.date))throw Error('Já há uma medição nesse dia. Use Corrigir no histórico.');
+    rec.mm=Number(v.mm);
+   }
+   if(type==='harvest'){rec.qty=Number(v.qty);rec.unit=outputUnit(field(v.field))}
+   if(type==='use'){
+    const s=model.supplies.find(x=>x.id===v.supply);
+    if(!s||Number(v.qty)>s.stock)throw Error('A quantidade supera o estoque disponível.');
+    rec.qty=Number(v.qty);rec.name=s.name;rec.unit=s.unit;s.stock=roundQty(s.stock-rec.qty);
+   }
+   if(current)Object.assign(current,rec);else list.push(rec);
+   if(type==='task'&&current?.done){
+    const note=model.notes.find(n=>n.task===current.id);
+    if(note)Object.assign(note,{field:v.field,note:v.name});
+   }
+   if(scopePlot)scopePlot=v.field;
+ });
+ $('#field').value=initial.id;
+ if(type!=='task')$('#date').max=day();
+ if(type==='harvest')$('#field').onchange=()=>{$('label[for="qty"]').textContent='Quantidade colhida em '+outputUnit(field($('#field').value))};
+ if(current)for(const key of ['date','name','owner','mm','qty'])if(current[key]!=null&&$('#'+key))$('#'+key).value=current[key];
+ return true;
+}
+
 function action(a){
+ if(farmAction(a))return;
  if(a==='home'){tab='Hoje';render();window.scrollTo(0,0);const focusTarget=mobileWidth.matches?$('#mobile-menu'):$('#sections [aria-current="page"]');focusTarget?.focus({preventScroll:true});return}
  if(a==='land'){modal('Tamanho do terreno',landInput(model.landArea),v=>{const total=Number(v.landArea);checkLand(total,model.fields);model.landArea=total});return}
  if(a.startsWith('resize:')){
@@ -828,6 +1053,8 @@ let period='Tudo',selectedCategory='Todas';
 function upgradeModel(){
  model.fields.forEach(applyReference);
  model.supplies??=[];
+ model.tasks??=[];model.harvests??=[];model.rain??=[];model.uses??=[];
+ if(!field(scopePlot))scopePlot="";
  if(!model.demo||model.managementVersion)return;
  const samples=[['Folha de pagamento',-485000,'Funcionários'],['Manutenção da plantadeira',-168000,'Maquinário'],['Tributos da propriedade',-76000,'Impostos'],['Diesel do trator',-92000,'Combustíveis'],['Frete de sementes',-38000,'Transporte']];
  for(const [name,amount,category] of samples){model.entries.push(entry(name,amount,day(),'Conta paga',{category,paid:true,settled:day()}));model.opening-=amount}
@@ -853,7 +1080,7 @@ function dashboard(){
 }
 function expenseScreen(){
  const rows=expenses().filter(e=>selectedCategory==='Todas'||expenseCategory(e)===selectedCategory).sort((a,b)=>b.date.localeCompare(a.date));
- return panel('Despesas da propriedade',button('Lançar despesa','expense','primary'),filters()+'<label for="categoryFilter">Categoria</label>'+ '<select id="categoryFilter">'+['Todas',...categories].map(c=>'<option '+(selectedCategory===c?'selected':'')+'>'+c+'</option>').join('')+'</select><div class="tiles expenseTotals">'+tile('Total lançado',money(-sum(rows,e=>e.amount)),'Por vencimento')+tile('Pago',money(-sum(rows.filter(e=>e.paid),e=>e.amount)),'Já liquidado')+tile('A pagar',money(-sum(rows.filter(e=>!e.paid),e=>e.amount)),'Em aberto')+'</div>'+ (rows.map(e=>row(e.name,expenseCategory(e)+' · '+dateLabel(e.date)+' · '+(e.paid?'Pago':'A pagar'),money(-e.amount),'<small>'+button('Classificar','class:'+e.id,'tiny')+'</small>')).join('')||empty('Nenhuma despesa neste filtro.'))+empty('Parcelas de empréstimos ficam no Agronegócio. Registre os encargos separadamente apenas quando não estiverem incluídos em outro lançamento do caixa.'));
+ return panel('Despesas da propriedade',button('Lançar despesa','expense','primary'),filters()+'<label for="categoryFilter">Categoria</label>'+ '<select id="categoryFilter">'+['Todas',...categories].map(c=>'<option '+(selectedCategory===c?'selected':'')+'>'+c+'</option>').join('')+'</select><div class="tiles expenseTotals">'+tile('Total lançado',money(-sum(rows,e=>e.amount)),'Por vencimento')+tile('Pago',money(-sum(rows.filter(e=>e.paid),e=>e.amount)),'Já liquidado')+tile('A pagar',money(-sum(rows.filter(e=>!e.paid),e=>e.amount)),'Em aberto')+'</div>'+ (rows.map(e=>row(e.name,expenseCategory(e)+' · '+(field(e.field)?.name||'Geral')+' · '+dateLabel(e.date)+' · '+(e.paid?'Pago':'A pagar'),money(-e.amount),'<small>'+button('Classificar','class:'+e.id,'tiny')+'</small>')).join('')||empty('Nenhuma despesa neste filtro.'))+empty('Parcelas de empréstimos ficam no Agronegócio. Registre os encargos separadamente apenas quando não estiverem incluídos em outro lançamento do caixa.'));
 }
 function shoppingScreen(){
  const items=[...model.supplies].sort((a,b)=>purchaseCost(b)-purchaseCost(a));
@@ -863,8 +1090,8 @@ function handleManagement(a){
  if(a.startsWith('period:')){period=a.slice(7);render();return true}
  if(a.startsWith('category:')){selectedCategory=categories[Number(a.slice(9))];tab='Despesas';render();return true}
  if(a==='expense'){
- modal('Lançar despesa',options('Categoria','category',categories)+input('Descrição ou fornecedor','name')+num('Valor (R$)','value')+dt('Vencimento','date')+options('Situação','status',['A pagar','Pago']),v=>model.entries.push(entry(v.name,-cents(v.value),v.date,'Despesa',{category:v.category,paid:v.status==='Pago',settled:v.status==='Pago'?day():undefined})));return true}
- if(a.startsWith('class:')){const e=model.entries.find(x=>x.id===a.slice(6));modal('Classificar despesa',options('Categoria','category',categories),v=>{e.category=v.category});$('#category').value=expenseCategory(e);return true}
+ modal('Lançar despesa',allocateExpense()+options('Categoria','category',categories)+input('Descrição ou fornecedor','name')+num('Valor (R$)','value')+dt('Vencimento','date')+options('Situação','status',['A pagar','Pago']),v=>model.entries.push(entry(v.name,-cents(v.value),v.date,'Despesa',{field:v.field,category:v.category,paid:v.status==='Pago',settled:v.status==='Pago'?day():undefined})));if(tab==='Gestão da safra')$('#field').value=scopePlot;return true}
+ if(a.startsWith('class:')){const e=model.entries.find(x=>x.id===a.slice(6));modal('Classificar despesa',allocateExpense()+options('Categoria','category',categories),v=>{e.category=v.category;e.field=v.field});$('#category').value=expenseCategory(e);$('#field').value=e.field||'';return true}
  if(a==='supply'||a.startsWith('adjust:')){
  const item=a==='supply'?null:model.supplies.find(s=>s.id===a.slice(7));
  modal(item?'Ajustar estoque e necessidade':'Cadastrar item',input('Nome do item','name')+input('Unidade (sacos, litros, peças...)','unit')+num('Quantidade em estoque','stock',0)+num('Quantidade necessária','target',0)+num('Preço estimado por unidade (R$)','price',0)+options('Categoria da compra','category',categories),v=>{const obj={name:v.name,unit:v.unit,stock:+v.stock,target:+v.target,price:cents(v.price),category:v.category};if(item)Object.assign(item,obj);else model.supplies.push({id:id(),...obj})});
@@ -873,7 +1100,7 @@ function handleManagement(a){
  const s=model.supplies.find(x=>x.id===a.slice(4));modal('Registrar compra de '+s.name,num('Quantidade comprada ('+esc(s.unit)+')','qty')+num('Valor total da compra (R$)','total')+input('Fornecedor','vendor')+dt('Vencimento','date')+options('Situação','status',['A pagar','Pago']),v=>{s.stock=Math.round((s.stock+Number(v.qty))*100)/100;s.price=Math.round(cents(v.total)/Number(v.qty));model.entries.push(entry(s.name+' · '+v.vendor,-cents(v.total),v.date,'Compra',{category:s.category,paid:v.status==='Pago',settled:v.status==='Pago'?day():undefined}))});if(shortage(s)){$('#qty').value=shortage(s);$('#total').value=purchaseCost(s)/100}return true}
  return false
 }
-document.addEventListener('change',e=>{if(e.target.id==='categoryFilter'){selectedCategory=e.target.value;render()}});
+document.addEventListener('change',e=>{if(e.target.id==='farm-scope'){scopePlot=e.target.value;render();return}if(e.target.id==='categoryFilter'){selectedCategory=e.target.value;render()}});
 let selectedPlot=null;
 function fieldOverview(){
  const fields=model.fields;
@@ -932,7 +1159,63 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&rail.classList.contains('is-open')){toggleMobile(false);mobileMenu.focus({preventScroll:true})}
 });
 mobileWidth.addEventListener('change',()=>toggleMobile(false));
-function iniciarApp(dados){model=dados||example();upgradeModel();render();focusInitialSection()}
+window.loadPrices=async function(){
+  if(priceState.loading||document.hidden||!document.getElementById('price-content'))return;
+  priceState.loading=true;
+  paintPrices();
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),12000);
+  try{
+    let received=new Set(),bulletin=null;
+    try{
+      const response=await fetch('https://raw.githubusercontent.com/jdbuiar/minha-lavoura/precos-brasil/cotacoes.json',
+        {signal:controller.signal,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});
+      if(!response.ok)throw Error('Boletim indisponível');
+      const data=await response.json(),at=new Date(data.consultado);
+      if(!Number.isFinite(at.getTime())||at.getTime()>Date.now()+300000||!Array.isArray(data.confirmados))throw Error('Boletim inválido');
+      const valid=mergePrices(data.rows);
+      received=new Set([...valid].filter(id=>data.confirmados.includes(id)));
+      if(received.size)bulletin=at;
+    }catch{}
+    if(!received.size){
+      if(!window.quoteFallback)throw Error('Sem fonte alternativa');
+      const {data,error}=await window.quoteFallback(controller.signal);
+      if(error)throw error;
+      received=mergePrices(data);
+    }
+    if(!received.size)throw Error('Sem cotações válidas');
+    priceState.received=received;
+    priceState.bulletin=bulletin;
+    priceState.checked=bulletin||new Date();
+    priceState.error=false;
+    cachePrices();
+  }catch{
+    priceState.received.clear();
+    priceState.error=true;
+  }finally{
+    clearTimeout(timeout);
+    priceState.loading=false;
+    paintPrices();
+  }
+};
+window.addEventListener('online',loadPrices);
+document.addEventListener('visibilitychange',loadPrices);
+setInterval(loadPrices,15*60*1000);
+
+
+function closeMarket(){
+ $('#public-list').replaceChildren();
+ $('#public-market').hidden=true;
+ $('.login-card').hidden=false;
+}
+$('#open-market').onclick=()=>{
+ $('.login-card').hidden=true;
+ $('#public-market').hidden=false;
+ $('#public-list').innerHTML='<div id="price-content">'+pricePanel()+'</div>';
+ bindPrices();$('#close-market').focus();
+};
+$('#close-market').onclick=()=>{closeMarket();$('#open-market').focus()};
+function iniciarApp(dados){closeMarket();model=dados||example();upgradeModel();render();focusInitialSection()}
 
 // O menu é o primeiro controle da página, inclusive ao voltar pelo histórico.
 function focusInitialSection(){
@@ -951,35 +1234,8 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 const SUPABASE_URL = 'https://uztqrkvxsfnyhwxruqwt.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_W6oq2LVY4wrac8tSG94QJA_oSHMVJ-_';
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
-// O servidor mantém a tabela. O painel consulta apenas enquanto está visível.
-window.loadPrices=async function(){
-  if(priceState.loading||document.hidden||!el('price-content'))return;
-  priceState.loading=true;
-  paintPrices();
-  const controller=new AbortController();
-  const timeout=setTimeout(()=>controller.abort(),12000);
-  try{
-    const {data,error}=await sb.from('cotacoes').select('id,cents,data').abortSignal(controller.signal);
-    if(error)throw error;
-    const received=mergePrices(data);
-    if(!received.size)throw Error('Sem cotações válidas');
-    priceState.received=received;
-    priceState.checked=new Date();
-    priceState.error=false;
-    cachePrices();
-  }catch{
-    priceState.received.clear();
-    priceState.error=true;
-  }finally{
-    clearTimeout(timeout);
-    priceState.loading=false;
-    paintPrices();
-  }
-};
-window.addEventListener('online',loadPrices);
-document.addEventListener('visibilitychange',loadPrices);
-setInterval(loadPrices,15*60*1000);
-
+// O boletim diário é a fonte principal. O Supabase fica como reserva.
+window.quoteFallback=signal=>sb.from('cotacoes').select('id,cents,data').abortSignal(signal);
 
 const el = id => document.getElementById(id);
 let usuario = null, conta = null, timer = null, salvando = false, pendente = false, bloqueado = false;

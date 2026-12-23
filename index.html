@@ -123,6 +123,36 @@ dialog{background:#fff;border:0;box-shadow:0 18px 50px #0b2a1c55;backdrop-filter
 .task:hover,.legend:hover{background:#f1f5ed}
 .period{background:#e5eadf;border:0}.track{background:#e3e9df}.legends .legend{border-color:#e6ebe3}
 @media(max-width:850px){.rail{border-radius:0}.rail #mobile-menu{background:#ffffff26;color:#fff}}
+/* Cotações */
+#price-content .heading{flex-wrap:wrap}
+#price-refresh{min-height:44px}
+#price-refresh:disabled{opacity:.75;cursor:wait}
+#price-status{margin:0 0 12px;padding:10px 14px;border-radius:8px;background:#e7f3e9;color:#204b33}
+#price-status.warning{background:#fff3d9;color:#704408}
+#price-list .row{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(210px,26%);gap:16px;padding:16px 0}
+#price-list .price-value{font-size:20px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#price-list .price-date{font-weight:650}
+#price-list .price-old{color:#8b500b}
+#price-list a{color:#245e41;text-underline-offset:3px}
+#price-estimate{background:#f1f6ec;border:1px solid #d9e4d1;border-radius:10px;padding:16px;margin:16px 0 20px}
+#price-estimate h3{font-size:21px}
+.estimate-grid{display:grid;grid-template-columns:1.3fr 1fr 1.2fr;align-items:end;gap:16px}
+.estimate-grid label{margin:8px 0 0;min-width:0}
+.estimate-grid input,.estimate-grid select{margin-top:4px;font-size:16px;min-height:46px;font-weight:400}
+#price-total{display:block;font-size:23px;font-weight:700;overflow-wrap:anywhere;color:#194b34;line-height:1.3}
+#price-basis{display:block;margin-top:10px;color:#314a3c;font-size:14px}
+@media(max-width:1050px){.estimate-grid{grid-template-columns:1fr 1fr;gap:8px 14px}.estimate-grid>div{grid-column:1/-1}}
+@media(max-width:760px){
+ #price-list .row{grid-template-columns:minmax(0,1fr) auto;gap:5px 12px;align-items:start}
+ #price-list .right{grid-column:1/-1;text-align:left}
+ #price-list .price-value{font-size:17px}
+}
+@media(max-width:540px){
+ .estimate-grid{grid-template-columns:1fr;gap:6px}
+ #price-refresh{width:100%}
+ #price-estimate{padding:12px}
+}
+@media(max-width:370px){#price-list .row{grid-template-columns:1fr}}
 </style></head><body>
 <div id="login"><div class="login-card"><div class="login-brand"><span>🌱</span>Minha Lavoura</div>
 <h1 id="login-title">Entre na sua conta</h1><p id="login-text">Informe seu e-mail. Vamos mandar um código para entrar.</p>
@@ -148,7 +178,7 @@ dialog{background:#fff;border:0;box-shadow:0 18px 50px #0b2a1c55;backdrop-filter
  ['cebola','Cebola nacional','Atacado · IEA/SP','legumes','saca de 20 kg','IEA'],
  ['cenoura','Cenoura extra','Ceasa Campinas (SP)','legumes','kg','Ceasa Campinas']
 ];
-let board={
+const referencePrices={
   "soja": {
     "date": "2026-12-08",
     "cents": 16691
@@ -190,14 +220,108 @@ let board={
     "cents": 400
   }
 };
-function pricePanel(){
- const rows=catalogPrices.map(([id,name,market,slug,unit="saca de 60 kg",source="CEPEA"])=>{
-  const q=board[id];
-  return row(name,market+' · '+unit,'<b>'+money(q.cents)+'</b>','<small>Cotação de '+dateLabel(q.date)+'</small><small><a href="https://www.noticiasagricolas.com.br/cotacoes/'+slug+'" target="_blank" rel="noopener">'+source+' via Notícias Agrícolas</a></small>');
- }).join('');
- return panel('Preços das sacas e hortaliças','',empty('Valores de referência em reais, da data indicada em cada produto. Antes de vender, confira a cotação do dia na fonte.')+rows);
+const priceCacheKey='minha-lavoura:cotacoes:v1';
+const board={...referencePrices};
+const priceZone='America/Sao_Paulo';
+const priceDay=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:priceZone}).format(new Date());
+const priceState={loading:false,checked:null,received:new Set(),error:false};
+
+// Datas de mercado são independentes do horário em que o aparelho consultou a tabela.
+function mergePrices(rows){
+ const received=new Set(),today=priceDay();
+ if(!Array.isArray(rows))return received;
+ for(const item of rows){
+  if(!item||typeof item.id!=='string'||!Object.hasOwn(referencePrices,item.id))continue;
+  const {id,cents,data}=item;
+  if(!Number.isSafeInteger(cents)||cents<=0||typeof data!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(data))continue;
+  const stamp=Date.parse(data+'T00:00:00Z');
+  if(!Number.isFinite(stamp)||new Date(stamp).toISOString().slice(0,10)!==data)continue;
+  if(data>today||data<board[id].date)continue;
+  board[id]={date:data,cents};
+  received.add(id);
+ }
+ return received;
 }
-function loadPrices(){}
+try{mergePrices(JSON.parse(localStorage.getItem(priceCacheKey)))}catch{}
+function cachePrices(){
+ const rows=catalogPrices.filter(([id])=>board[id]!==referencePrices[id])
+  .map(([id])=>({id,cents:board[id].cents,data:board[id].date}));
+ try{localStorage.setItem(priceCacheKey,JSON.stringify(rows))}catch{}
+}
+function priceLabel(id,today){
+ const q=board[id],date=dateLabel(q.date);
+ if(q===referencePrices[id])return 'Referência fixa de '+date;
+ if(!priceState.received.has(id))return 'Última disponível de '+date;
+ return q.date===today?'Hoje · '+date:'Cotação de '+date;
+}
+function priceRows(){
+ const today=priceDay();
+ return catalogPrices.map(([id,name,market,slug,unit='saca de 60 kg',source='CEPEA'])=>{
+  const q=board[id],current=q.date===today&&priceState.received.has(id);
+  return '<div class="row"><div><strong>'+name+'</strong><small>'+market+' · '+unit+'</small></div>'+
+   '<b class="price-value">'+money(q.cents)+'</b><div class="right"><small class="price-date'+(current?'':' price-old')+'">'+priceLabel(id,today)+'</small>'+
+   '<small><a href="https://www.noticiasagricolas.com.br/cotacoes/'+slug+'" target="_blank" rel="noopener">'+source+' via Notícias Agrícolas</a></small></div></div>';
+ }).join('');
+}
+function priceStatus(){
+ const {loading,checked,received,error}=priceState;
+ const stamp=checked?checked.toLocaleString('pt-BR',{timeZone:priceZone,day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+ if(loading)return 'Consultando cotações…';
+ if(error)return 'Não foi possível atualizar os preços. Confira as datas antes de usar os valores.'+
+  (stamp?' Última consulta com dados em '+stamp+' (Brasília).':'');
+ if(!checked)return 'Aguardando a consulta de preços.';
+ const total=catalogPrices.length,today=priceDay();
+ const count=[...received].filter(id=>board[id].date===today).length;
+ const when='Consulta em '+stamp+' (Brasília). ';
+ if(received.size<total)return when+'Recebemos preços para '+received.size+' de '+total+' produtos. Os demais mantêm a última referência.';
+ if(!count)return when+'Ainda não há cotações de hoje. Confira a data de cada preço.';
+ return when+count+' de '+total+' produtos com cotação de hoje.';
+}
+function updateEstimate(){
+ const product=$('#price-product'),input=$('#price-quantity');
+ if(!product||!input)return;
+ const id=product.value,q=board[id];
+ const [,,market,,unit='saca de 60 kg']=catalogPrices.find(([key])=>key===id);
+ $('#price-unit').textContent=unit==='kg'?'Quantidade em kg':unit.replace('saca de ','Sacas de ');
+ const quantity=input.valueAsNumber;
+ const total=Math.round(quantity*100)*q.cents;
+ const valid=input.validity.valid&&quantity>0&&Number.isSafeInteger(total);
+ $('#price-total').textContent=valid?money(Math.round(total/100)):'—';
+ $('#price-basis').textContent=(!valid?'Informe uma quantidade positiva com até duas casas decimais. ':
+  money(q.cents)+' por '+unit+' · '+market+' · '+priceLabel(id,priceDay())+'. ')+
+  'Valor sem descontos ou frete. A simulação não registra vendas.';
+}
+function pricePanel(){
+ const options=catalogPrices.map(([id,name])=>'<option value="'+id+'">'+name+'</option>').join('');
+ const estimate='<section id="price-estimate"><h3>Simular venda</h3><div class="estimate-grid">'+
+  '<label>Produto<select id="price-product">'+options+'</select></label>'+
+  '<label><span id="price-unit">Quantidade</span><input id="price-quantity" type="number" inputmode="decimal" value="1" min="0.01" step="0.01" required></label>'+
+  '<div>Receita bruta estimada<output id="price-total" for="price-product price-quantity"></output></div>'+
+  '</div><small id="price-basis"></small></section>';
+ return panel('Preços das sacas e hortaliças','<button id="price-refresh" class="primary" type="button">Atualizar preços</button>',
+  '<p id="price-status" role="status"></p>'+estimate+
+  empty('Valores por unidade na praça indicada. Antes de vender, confirme o preço na fonte.')+
+  '<div id="price-list"></div>');
+}
+function paintPrices(){
+ const refresh=$('#price-refresh');
+ if(!refresh)return;
+ refresh.disabled=priceState.loading;
+ refresh.textContent=priceState.loading?'Consultando…':'Atualizar preços';
+ $('#price-status').textContent=priceStatus();
+ const today=priceDay();
+ const hasToday=[...priceState.received].some(id=>board[id].date===today);
+ $('#price-status').classList.toggle('warning',!priceState.loading&&(!hasToday||priceState.received.size<catalogPrices.length));
+ $('#price-list').innerHTML=priceRows();
+ updateEstimate();
+}
+function bindPrices(){
+ $('#price-product').onchange=updateEstimate;
+ $('#price-quantity').oninput=updateEstimate;
+ $('#price-refresh').onclick=()=>loadPrices();
+ if(priceState.loading||document.hidden)paintPrices();
+ else loadPrices();
+}
 </script><script>'use strict';
 const $=s=>document.querySelector(s);
 const id=()=>crypto.randomUUID();
@@ -606,6 +730,7 @@ function render(){
  $('#screen').innerHTML=(tab==='Hoje'?'':'<div class="section-exit">'+button('Voltar ao painel','home')+'</div>')+html;
  $('#menu-up').disabled=tab===tabs[0];
  $('#menu-down').disabled=tab===tabs[tabs.length-1];
+ if(tab==='Preços das sacas')bindPrices();
 }
 function notesList(limit){return [...model.notes].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,limit).map(n=>row(n.type+' · '+field(n.field).name,n.note,dateLabel(n.date))).join('')||empty('Nenhuma atividade registrada.')}
 const input=(label,k,type='text',attrs='')=>'<label for="'+k+'">'+label+'</label><input id="'+k+'" name="'+k+'" type="'+type+'" required '+attrs+'>';
@@ -653,7 +778,7 @@ function action(a){
  }
  if(a.startsWith('plot:')){selectedPlot=a.slice(5);render();return}
  if(handleManagement(a))return;
- if(a.startsWith('tab:')){tab=a.slice(4);render();loadPrices();return}
+ if(a.startsWith('tab:')){tab=a.slice(4);render();return}
  if(a.startsWith('estimate:')){
   const plot=field(a.slice(9));
   const unit=outputUnit(plot);
@@ -826,16 +951,34 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 const SUPABASE_URL = 'https://uztqrkvxsfnyhwxruqwt.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_W6oq2LVY4wrac8tSG94QJA_oSHMVJ-_';
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
-// Preços das sacas: lê a tabela cotacoes, que o Supabase atualiza sozinho às 8h, 12h e 19h.
-async function carregarCotacoes(){
+// O servidor mantém a tabela. O painel consulta apenas enquanto está visível.
+window.loadPrices=async function(){
+  if(priceState.loading||document.hidden||!el('price-content'))return;
+  priceState.loading=true;
+  paintPrices();
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),12000);
   try{
-    const { data } = await sb.from('cotacoes').select('id,cents,data');
-    if(!data?.length) return;
-    for(const r of data) board[r.id] = { date: r.data, cents: r.cents };
-    if(typeof tab !== 'undefined' && tab === 'Preços das sacas' && typeof render === 'function') render();
-  }catch(e){}
-}
-carregarCotacoes();
+    const {data,error}=await sb.from('cotacoes').select('id,cents,data').abortSignal(controller.signal);
+    if(error)throw error;
+    const received=mergePrices(data);
+    if(!received.size)throw Error('Sem cotações válidas');
+    priceState.received=received;
+    priceState.checked=new Date();
+    priceState.error=false;
+    cachePrices();
+  }catch{
+    priceState.received.clear();
+    priceState.error=true;
+  }finally{
+    clearTimeout(timeout);
+    priceState.loading=false;
+    paintPrices();
+  }
+};
+window.addEventListener('online',loadPrices);
+document.addEventListener('visibilitychange',loadPrices);
+setInterval(loadPrices,15*60*1000);
 
 
 const el = id => document.getElementById(id);

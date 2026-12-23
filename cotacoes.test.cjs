@@ -181,15 +181,20 @@ test('coletor aceita a unidade e a região corretas e preserva o último boletim
  const js=fs.readFileSync(file,'utf8').split("node <<'NODE'")[1].split("const fs=require('node:fs');")[0];
  const ctx=vm.createContext({});
  vm.runInContext(js+'\nthis.parse=parseMarket;this.merge=reconcile;',ctx);
- const feed=(heading,unit,rows,date='22/12/2026')=>'<h2><a>'+heading+'</a></h2><table><th>'+unit+'</th>'+
-  rows.map(row=>'<tr>'+row.map(cell=>'<td>'+cell+'</td>').join('')+'</tr>').join('')+'</table><footer>Atualizado em: '+date+'</footer>';
+ const feed=(titulo,unit,valores,slug='feijao')=>({tabelas:[{titulo,secao:{slug},data:'2026-12-22 18:49:00',
+  colunas:slug==='trigo'?['Data','Região',unit]:['Região',unit],valores}]});
  const today='2026-12-23';
  const beans=feed('Preços do Feijão Carioca - Peneira 12 e/ou Notas 9 ou Superior - CEPEA/CNA','R$/sc 60 kg',[['São Paulo','394,00'],['Itapeva','369,64']]);
  assert.equal(ctx.parse(beans,'feijao',today)[0].cents,36964);
- assert.equal(ctx.parse(beans.replace('60 kg','50 kg'),'feijao',today).length,0);
- assert.equal(ctx.parse(beans.replace('369,64','s/ cotação'),'feijao',today).length,0);
- const wheat=feed('Preço Médio do Trigo Cepea/Esalq','R$/t',[['22/12/2026','Paraná','1.598,13']]);
+ const change=(a,b)=>JSON.parse(JSON.stringify(beans).replace(a,b));
+ assert.equal(ctx.parse(change('60 kg','50 kg'),'feijao',today).length,0);
+ assert.equal(ctx.parse(change('369,64','s/ cotação'),'feijao',today).length,0);
+ assert.equal(ctx.parse(change('2026-12-22','2027-01-01'),'feijao',today).length,0);
+ const wheat=feed('Preço Médio do Trigo Cepea/Esalq','R$/t',[['22/12/2026','Paraná','1.598,13']],'trigo');
  assert.equal(ctx.parse(wheat,'trigo',today)[0].cents,9589);
+ const rice={tabelas:[{titulo:'Indicador Arroz em Casca',secao:{slug:'arroz'},
+  colunas:{290:'Data',291:'Valor R$/ Saca de 50 kg'},valores:{1:{290:'22/12/2026',291:'80,63'}}}]};
+ assert.equal(ctx.parse(rice,'arroz',today)[0].cents,8063);
  const old=sample('soja',16800,today);
  assert.throws(()=>ctx.merge([old],[sample('soja',16400)],new Date()),/Sem cotações/);
 });

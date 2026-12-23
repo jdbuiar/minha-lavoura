@@ -1,0 +1,160 @@
+name: Cotações do Brasil
+on:
+  schedule:
+    - cron: '17 8,13,19 * * *'
+      timezone: 'America/Sao_Paulo'
+  workflow_dispatch:
+  push:
+    branches: [main, melhoria/cotacoes-e-simulador]
+    paths: ['.github/workflows/cotacoes.yml', 'index.html', 'cotacoes.test.cjs']
+permissions:
+  contents: write
+concurrency:
+  group: cotacoes-brasil
+  cancel-in-progress: false
+jobs:
+  coletar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+      - name: Testar os cálculos e o painel
+        run: node --test cotacoes.test.cjs
+      - name: Recuperar o último boletim
+        run: |
+          if git ls-remote --exit-code --heads origin precos-brasil; then
+            git fetch --depth=1 origin refs/heads/precos-brasil
+            git rev-parse FETCH_HEAD > "$RUNNER_TEMP/precos-pai"
+            git show FETCH_HEAD:cotacoes.json > cotacoes.json
+          fi
+      - name: Consultar as praças e conferir unidades e datas
+        run: |
+          node <<'NODE'
+          const markets = [
+            ["soja","soja","indicador da soja esalq/b3 - paranagua","date",60],
+            ["milho","milho","indicador do milho esalq/b3","date",60],
+            ["arabica","cafe","indicador cafe arabica","date",60],
+            ["robusta","cafe","indicador cafe robusta","date",60],
+            ["arroz","arroz","indicador arroz em casca","date",50],
+            ["feijao","feijao","precos do feijao carioca - peneira 12","itapeva",60],
+            ["preto","feijao","precos do feijao preto tipo 1","curitiba",60],
+            ["soja_pr","soja","indicador da soja cepea/esalq - parana","date",60],
+            ["soja_mt","soja","soja - mercado fisico","rondonopolis/mt",60],
+            ["milho_mt","milho","milho - mercado fisico","rondonopolis/mt",60],
+            ["soja_go","soja","soja - mercado fisico","rio verde/go",60],
+            ["soja_ba","soja","soja - mercado fisico","oeste da bahia/ba",60],
+            ["milho_ba","milho","milho - mercado fisico","oeste da bahia/ba",60],
+            ["soja_rs","soja","soja - mercado fisico","nao-me-toque/rs",60],
+            ["milho_rs","milho","milho - mercado fisico","nao-me-toque/rs",60],
+            ["soja_sc","soja","soja - mercado fisico","rio do sul/sc",60],
+            ["milho_mg","milho","milho - mercado fisico","machado/mg",60],
+            ["trigo_pr","trigo","preco medio do trigo cepea/esalq","parana",60],
+            ["trigo_rs","trigo","preco medio do trigo cepea/esalq","rio grande do sul",60],
+            ["batata","legumes","batata no atacado - iea","comum lavada",50],
+            ["tomate","legumes","tomate - ceasas","longa vida/carmem extra",1],
+            ["cebola","legumes","cebola no atacado - iea","nacional",20],
+            ["cenoura","legumes","cenoura - ceasas","extra",1],
+          ];
+          const dates = new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'});
+          function clean(text){
+            return text.replace(/<[^>]*>/g,' ').replace(/&nbsp;|&#160;/gi,' ').replace(/&#(\d+);/g,(_,n)=>String.fromCharCode(Number(n)))
+              .replace(/&([aeiou])(?:acute|grave|circ|tilde);/gi,'$1').replace(/&ccedil;/gi,'c')
+              .replace(/&(?:ndash|mdash);|[–—]/gi,'-').normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+              .toLowerCase().replace(/\s*\/\s*/g,'/').replace(/\s+/g,' ').trim();
+          }
+          // A API pública pode enviar listas ou objetos com chaves numéricas.
+          // https://www.noticiasagricolas.com.br/widgets/
+          const values=obj=>obj&&typeof obj==='object'?Object.values(obj):[];
+          function parseMarket(doc,slug,today){
+            const found=[];
+            const sections=values(doc.tabelas);
+            for(const [id,product,heading,place,kg] of markets){
+              if(product!==slug)continue;
+              const section=sections.find(s=>s?.secao?.slug===slug && clean(s.titulo||'').startsWith(heading)
+                && (!heading.endsWith('mercado fisico')||s.slug===slug+'/'+slug+'-mercado-fisico-sindicatos-e-cooperativas'));
+              if(!section)continue;
+              const cols=values(section.colunas).map(x=>clean(String(x)));
+              const priceColumn=slug==='trigo'?2:1;
+              if(!cols[priceColumn]?.includes('r$'))continue;
+              const body=clean([cols[priceColumn],section.rodape,section.legenda].join(' '));
+              const ticket=String(section.data||'').slice(0,10).split('-').reverse().join('/');
+              const unit=body.match(/(?:sc|saca)\s*(?:de\s*)?(\d{1,3})\s*kg/);
+              if(unit&&Number(unit[1])!==kg)continue;
+              if(kg===1&&!body.includes('r$/kg'))continue;
+              if(slug==='trigo'&&!body.includes('r$/t'))continue;
+              if(kg>1&&slug!=='trigo'&&/r\$\/(?:t|kg)\b/.test(body))continue;
+              if(kg>1&&!unit&&!['arabica','robusta','soja','trigo_pr','trigo_rs'].includes(id))continue;
+              let campinas=false;
+              for(const row of values(section.valores)){
+                const cells=(Array.isArray(row)?row:Object.keys(section.colunas).map(key=>row?.[key])).map(x=>clean(String(x??'')));
+                if(!cells.length)continue;
+                if(/^ceasa|^ceagesp/.test(cells[0]))campinas=cells[0].includes('campinas/sp');
+                if(kg===1&&!campinas)continue;
+                let stamp=ticket,raw=cells[priceColumn]?.replace(/^r\$\s*/,'');
+                if(place==='date')stamp=cells[0];
+                else if(slug==='trigo'){
+                  if(cells[1]!==place)continue;
+                  stamp=cells[0];
+                }else if(cells[0]!==place&&!cells[0].startsWith(place+' ('))continue;
+                if(!/^\d{2}\/\d{2}\/\d{4}$/.test(stamp)||!/^(?:\d{1,3}(?:\.\d{3})*|\d+),\d{2}$/.test(raw))continue;
+                const data=stamp.split('/').reverse().join('-'),date=new Date(data+'T12:00:00Z');
+                if(!Number.isFinite(date.getTime())||date.toISOString().slice(0,10)!==data||data>today)continue;
+                const cents=Math.round(Number(raw.replace(/\D/g,''))*(slug==='trigo'?kg/1000:1));
+                if(Number.isSafeInteger(cents)&&cents>0&&cents<=10000000)found.push({id,data,cents});
+                break;
+              }
+            }
+            return found;
+          }
+          function reconcile(previous,quotes,at){
+            const rows=new Map(previous.map(x=>[x.id,x]));
+            const confirmados=[];
+            for(const q of quotes){
+              if(rows.has(q.id)&&rows.get(q.id).data>q.data)continue;
+              rows.set(q.id,q);confirmados.push(q.id);
+            }
+            if(!confirmados.length)throw Error('Sem cotações válidas. O último boletim foi preservado.');
+            return {consultado:at.toISOString(),confirmados,rows:[...rows.values()]};
+          }
+          const fs=require('node:fs');
+          async function load(slug){
+            try{
+              const res=await fetch('https://www.noticiasagricolas.com.br/cotacoes/'+slug+'.json',{
+                signal:AbortSignal.timeout(18000),headers:{Accept:'application/json','User-Agent':'MinhaLavoura/1.0 (+https://github.com/jdbuiar/minha-lavoura)'}});
+              if(!res.ok)throw Error('HTTP '+res.status);
+              return parseMarket(await res.json(),slug,dates.format(new Date()));
+            }catch(e){
+              console.log('::warning::'+slug+' · '+e.message);
+              return [];
+            }
+          }
+          async function update(){
+            const path='cotacoes.json';
+            const old=fs.existsSync(path)?JSON.parse(fs.readFileSync(path,'utf8')).rows:[];
+            const current=[];
+            for(const slug of new Set(markets.map(m=>m[1]))){
+              current.push(...await load(slug));
+              await new Promise(resolve=>setTimeout(resolve,1000));
+            }
+            const doc=reconcile(old,current,new Date());
+            const missing=markets.filter(m=>!doc.confirmados.includes(m[0])).map(m=>m[0]);
+            for(const row of doc.rows)console.log(row.id,row.data,row.cents);
+            if(missing.length)console.log('::warning::Sem leitura válida para '+missing.join(', '));
+            console.log(doc.confirmados.length+' de '+markets.length+' referências confirmadas');
+            fs.writeFileSync(path,JSON.stringify(doc,null,2)+'\n');
+          }
+          update().catch(err=>{console.error(err.message);process.exitCode=1});
+          NODE
+      - name: Publicar apenas o boletim de preços
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          export GIT_INDEX_FILE="$RUNNER_TEMP/indice-cotacoes"
+          git add -- cotacoes.json
+          pai=()
+          if test -s "$RUNNER_TEMP/precos-pai"; then
+            pai=(-p "$(cat "$RUNNER_TEMP/precos-pai")")
+          fi
+          novo=$(git commit-tree "$(git write-tree)" "${pai[@]}" -m "Cotações do Brasil · $(date -u +%F-%H%M)")
+          git push origin "$novo:refs/heads/precos-brasil"

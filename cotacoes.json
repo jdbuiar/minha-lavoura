@@ -1,0 +1,133 @@
+{
+  "consultado": "2026-12-23T18:25:18.460Z",
+  "confirmados": [
+    "soja",
+    "soja_pr",
+    "soja_mt",
+    "soja_go",
+    "soja_rs",
+    "soja_sc",
+    "milho",
+    "milho_mt",
+    "milho_rs",
+    "milho_mg",
+    "arabica",
+    "robusta",
+    "arroz",
+    "feijao",
+    "preto",
+    "trigo_pr",
+    "trigo_rs",
+    "batata",
+    "tomate",
+    "cebola",
+    "cenoura"
+  ],
+  "rows": [
+    {
+      "id": "soja",
+      "data": "2026-12-22",
+      "cents": 16305
+    },
+    {
+      "id": "soja_pr",
+      "data": "2026-12-22",
+      "cents": 15635
+    },
+    {
+      "id": "soja_mt",
+      "data": "2026-12-23",
+      "cents": 13580
+    },
+    {
+      "id": "soja_go",
+      "data": "2026-12-23",
+      "cents": 13900
+    },
+    {
+      "id": "soja_rs",
+      "data": "2026-12-23",
+      "cents": 14400
+    },
+    {
+      "id": "soja_sc",
+      "data": "2026-12-23",
+      "cents": 14300
+    },
+    {
+      "id": "milho",
+      "data": "2026-12-22",
+      "cents": 6587
+    },
+    {
+      "id": "milho_mt",
+      "data": "2026-12-23",
+      "cents": 5570
+    },
+    {
+      "id": "milho_rs",
+      "data": "2026-12-23",
+      "cents": 6000
+    },
+    {
+      "id": "milho_mg",
+      "data": "2026-12-23",
+      "cents": 6000
+    },
+    {
+      "id": "arabica",
+      "data": "2026-12-22",
+      "cents": 169904
+    },
+    {
+      "id": "robusta",
+      "data": "2026-12-22",
+      "cents": 82545
+    },
+    {
+      "id": "arroz",
+      "data": "2026-12-22",
+      "cents": 8063
+    },
+    {
+      "id": "feijao",
+      "data": "2026-12-22",
+      "cents": 36964
+    },
+    {
+      "id": "preto",
+      "data": "2026-12-22",
+      "cents": 31931
+    },
+    {
+      "id": "trigo_pr",
+      "data": "2026-12-22",
+      "cents": 9589
+    },
+    {
+      "id": "trigo_rs",
+      "data": "2026-12-22",
+      "cents": 8593
+    },
+    {
+      "id": "batata",
+      "data": "2026-12-18",
+      "cents": 12534
+    },
+    {
+      "id": "tomate",
+      "data": "2026-12-23",
+      "cents": 1200
+    },
+    {
+      "id": "cebola",
+      "data": "2026-12-18",
+      "cents": 14677
+    },
+    {
+      "id": "cenoura",
+      "data": "2026-12-23",
+      "cents": 400
+    }
+  ]
+}

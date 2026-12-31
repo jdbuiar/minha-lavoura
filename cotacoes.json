@@ -1,15 +1,11 @@
 {
-  "consultado": "2026-12-30T18:27:32.787Z",
+  "consultado": "2026-12-31T02:42:53.217Z",
   "confirmados": [
     "soja",
     "soja_pr",
-    "soja_mt",
     "soja_go",
-    "soja_rs",
     "soja_sc",
     "milho",
-    "milho_mt",
-    "milho_rs",
     "milho_mg",
     "arabica",
     "robusta",
@@ -26,13 +22,13 @@
   "rows": [
     {
       "id": "soja",
-      "data": "2026-12-29",
-      "cents": 15790
+      "data": "2026-12-30",
+      "cents": 16068
     },
     {
       "id": "soja_pr",
-      "data": "2026-12-29",
-      "cents": 15452
+      "data": "2026-12-30",
+      "cents": 15504
     },
     {
       "id": "soja_mt",
@@ -41,7 +37,7 @@
     },
     {
       "id": "soja_go",
-      "data": "2026-12-29",
+      "data": "2026-12-30",
       "cents": 13900
     },
     {
@@ -51,13 +47,13 @@
     },
     {
       "id": "soja_sc",
-      "data": "2026-12-29",
+      "data": "2026-12-30",
       "cents": 13800
     },
     {
       "id": "milho",
-      "data": "2026-12-29",
-      "cents": 6585
+      "data": "2026-12-30",
+      "cents": 6588
     },
     {
       "id": "milho_mt",
@@ -71,42 +67,42 @@
     },
     {
       "id": "milho_mg",
-      "data": "2026-12-29",
+      "data": "2026-12-30",
       "cents": 6000
     },
     {
       "id": "arabica",
-      "data": "2026-12-29",
-      "cents": 170437
+      "data": "2026-12-30",
+      "cents": 170566
     },
     {
       "id": "robusta",
-      "data": "2026-12-29",
-      "cents": 83660
+      "data": "2026-12-30",
+      "cents": 83583
     },
     {
       "id": "arroz",
-      "data": "2026-12-29",
+      "data": "2026-12-30",
       "cents": 8063
     },
     {
       "id": "feijao",
-      "data": "2026-12-29",
+      "data": "2026-12-30",
       "cents": 36894
     },
     {
       "id": "preto",
-      "data": "2026-12-29",
+      "data": "2026-12-30",
       "cents": 31878
     },
     {
       "id": "trigo_pr",
-      "data": "2026-12-29",
-      "cents": 9582
+      "data": "2026-12-30",
+      "cents": 9580
     },
     {
       "id": "trigo_rs",
-      "data": "2026-12-29",
+      "data": "2026-12-30",
       "cents": 8691
     },
     {
